@@ -1,0 +1,9 @@
+EXPORTS
+    ListLoad
+    ListLoadW
+    ListLoadNext
+    ListLoadNextW
+    ListCloseWindow
+    ListGetDetectString
+    ListSendCommand
+    ListSetDefaultParams

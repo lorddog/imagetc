@@ -1,0 +1,13 @@
+# Build-Ausgaben (build.ps1)
+/build32/
+/build64/
+/dist/
+/webptc.zip
+
+# Testbilder erzeugt tests/make_testdata.py, Ausgaben legt der Test-Host ab
+/testdata/
+
+# Editor
+.vs/
+.vscode/
+*.user

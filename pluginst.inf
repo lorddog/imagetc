@@ -1,0 +1,5 @@
+[plugininstall]
+description=WebpTC - Image viewer for WebP, PNG, JPG, GIF, JPEG 2000 / Bildbetrachter
+type=wlx
+file=webptc.wlx
+defaultdir=WebpTC
