@@ -11,7 +11,7 @@ dependencies besides the Windows system libraries, for 32 and 64 bit.
 
 - [Deutsche Version](README.de.md)
 
-> **Status:** version 0.1
+> **Status:** version 0.2
 
 ## Features
 
@@ -26,6 +26,13 @@ dependencies besides the Windows system libraries, for 32 and 64 bit.
   step of its own. The current zoom shows briefly at the bottom right.
 - **Move** the zoomed image by dragging with the left mouse button or with the
   arrow keys. The image cannot be dragged past its edges.
+- **Browse the folder** with the arrow keys while the whole image is visible:
+  **→** / **↓** next, **←** / **↑** previous image. After the last image it
+  continues with the first and vice versa; a short notice at the top left
+  says so. Order as in Explorer (`image2` before `image10`). Files that are
+  only named like an image and hidden files are skipped. The Lister title
+  shows the new file. In Quick View TC browses itself via the file cursor;
+  TC's **N** / **P** continue from the file the Lister was opened with.
 - **Transparency** is shown on a subtle checkerboard.
 - **Animated WebP and GIF files** play with the frame times and loop count of
   the file. GIF sub-frames are composed as in a browser (offset, transparency,
@@ -52,6 +59,8 @@ dependencies besides the Windows system libraries, for 32 and 64 bit.
 | Double-click | Fitted → 100 % at the click, otherwise → fit |
 | Drag with left button | Move the zoomed image |
 | Arrow keys | Move the zoomed image |
+| **→** / **↓** (whole image visible) | Next image in the folder (after the last: the first) |
+| **←** / **↑** (whole image visible) | Previous image in the folder (before the first: the last) |
 | **Ctrl+C** | Copy the image |
 | **Alt+S** | Convert (PNG, JPG, JPEG 2000, GIF) |
 | **F1** | Key overview |
@@ -202,7 +211,8 @@ Output in `dist\`:
   JP2 and codestream; recognition by content; truncated files), EXIF
   orientation (all eight cases), GIF canvas (offset, transparency, disposal
   1/2/3), downscaling for display, zoom math (fit, zoom steps, fixed anchor
-  point, panning, resizing) and converting (PNG and lossless JPEG 2000
+  point, panning, resizing), folder browsing (order, images only, hidden
+  files, wraparound) and converting (PNG and lossless JPEG 2000
   pixel-exact with all alpha levels, JPG and JPEG 2000 shrink with lower
   quality, white under transparency, GIF with transparency, frame times and
   loop count, write-and-replace). Runs automatically with `build.ps1`.
@@ -224,7 +234,10 @@ Output in `dist\`:
 ```
 
 `-Flags 128` = `lcp_darkmode`. As in the real TC, the colors come from the
-`wincmd.ini` that `COMMANDER_INI` points to.
+`wincmd.ini` that `COMMANDER_INI` points to. Like the Lister, the window is
+titled `Lister - [file]`; the action `title` writes the title to the log (to
+check browsing with `key 0x27` / `key 0x25`). When browsing, put screenshots
+in another folder (`-Out`), otherwise they get browsed too.
 
 The convert dialog is driven by the actions `postkey A+0x53` (Alt+S through
 the message loop), `cinfo`, `cshot`, `ctext`, `cclick`, `cresize`, `cwheel`,

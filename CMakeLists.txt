@@ -5,7 +5,7 @@
 # Credits are appreciated but not required.
 
 cmake_minimum_required(VERSION 3.28)
-project(WebpTC VERSION 0.1.0 LANGUAGES C CXX)
+project(WebpTC VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,7 +67,7 @@ target_include_directories(openjp2 INTERFACE
 
 # ── Kern ohne UI (Dekoder, Zoom-Mathematik, Umwandeln), von Plugin und Tests genutzt
 add_library(webptc_core STATIC src/ImageFile.cpp src/PixelOps.cpp src/Viewport.cpp src/Lang.cpp src/Converter.cpp
-                               src/Jpeg2000.cpp)
+                               src/Jpeg2000.cpp src/FolderNav.cpp)
 target_include_directories(webptc_core PUBLIC src)
 target_compile_definitions(webptc_core PUBLIC ${COMMON_DEFS})
 target_compile_options(webptc_core PRIVATE ${COMMON_OPTS})

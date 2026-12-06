@@ -9,6 +9,7 @@
 #include "ConvertDialog.h"
 #include "Converter.h"
 #include "D2DUtil.h"
+#include "FolderNav.h"
 #include "Lang.h"
 #include "Settings.h"
 #include "listplug.h"
@@ -30,7 +31,9 @@ namespace {
 constexpr wchar_t CLASS_NAME[] = L"WebpTCImageView";
 constexpr UINT_PTR kTimerAnim = 1;
 constexpr UINT_PTR kTimerOsd = 2;
+constexpr UINT_PTR kTimerNavOsd = 3;
 constexpr UINT     kOsdMs = 1500;
+constexpr UINT     kNavOsdMs = 2000;
 
 std::wstring FileName(const std::wstring& path)
 {
@@ -128,7 +131,9 @@ void ImageView::SetImage(std::unique_ptr<ImageFile> img, const std::wstring& pat
     m_error = error;
     m_renderError.clear();
     m_osd.clear();
+    m_navOsd.clear();
     KillTimer(m_hwnd, kTimerOsd);
+    KillTimer(m_hwnd, kTimerNavOsd);
     if (m_img) {
         m_vp.SetImage(m_img->Width(), m_img->Height());
         Settings::Log(L"image %dx%d alpha=%d frames=%d loops=%d", m_img->Width(), m_img->Height(),
@@ -259,7 +264,8 @@ void ImageView::Render()
             DrawMessage(Fmt(Tr(L"%1 cannot be displayed:\n%2", L"%1 lässt sich nicht anzeigen:\n%2"),
                             { FileName(m_path), reason }));
     }
-    DrawOsd();
+    DrawOsd(m_osd, false);
+    DrawOsd(m_navOsd, true);
     const HRESULT hr = m_rt->EndDraw();
     if (hr == D2DERR_RECREATE_TARGET) {
         Settings::Log(L"device lost, recreating");
@@ -289,19 +295,22 @@ void ImageView::DrawMessage(const std::wstring& text)
     m_rt->DrawText(text.c_str(), (UINT32)text.size(), m_msgFormat.Get(), rc, m_brush.Get());
 }
 
-void ImageView::DrawOsd()
+// Halbdurchsichtiges Kästchen mit Text: unten rechts (Zoom, Kopieren …) oder
+// oben links (Blättern im Ordner)
+void ImageView::DrawOsd(const std::wstring& text, bool topLeft)
 {
-    if (m_osd.empty() || !m_osdFormat || !m_brush) return;
+    if (text.empty() || !m_osdFormat || !m_brush) return;
     const D2D1_SIZE_F size = m_rt->GetSize();
     ComPtr<IDWriteTextLayout> layout;
-    if (FAILED(m_dwrite->CreateTextLayout(m_osd.c_str(), (UINT32)m_osd.size(), m_osdFormat.Get(), size.width,
+    if (FAILED(m_dwrite->CreateTextLayout(text.c_str(), (UINT32)text.size(), m_osdFormat.Get(), size.width,
                                           size.height, layout.GetAddressOf())))
         return;
     DWRITE_TEXT_METRICS tm{};
     layout->GetMetrics(&tm);
     const float padX = (float)Px(10), padY = (float)Px(5), margin = (float)Px(12);
     const float w = tm.width + 2 * padX, h = tm.height + 2 * padY;
-    const float left = std::max(0.0f, size.width - margin - w), top = std::max(0.0f, size.height - margin - h);
+    const float left = topLeft ? margin : std::max(0.0f, size.width - margin - w);
+    const float top = topLeft ? margin : std::max(0.0f, size.height - margin - h);
     const D2D1_ROUNDED_RECT box = { { left, top, left + w, top + h }, (float)Px(4), (float)Px(4) };
     m_brush->SetColor(D2D1::ColorF(0.0f, 0.0f, 0.0f, 0.68f));
     m_rt->FillRoundedRectangle(box, m_brush.Get());
@@ -345,6 +354,61 @@ void ImageView::PanKey(int dx, int dy)
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
+// Nächstes (dir > 0) bzw. vorheriges Bild im Ordner der gezeigten Datei. Am
+// Ende geht es vorn weiter und umgekehrt, mit kurzem Hinweis oben links.
+// Dateien, die nur wie ein Bild heißen, werden übersprungen; beschädigte
+// zeigen ihre Meldung wie beim Öffnen.
+void ImageView::Navigate(int dir)
+{
+    const size_t slash = m_path.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) return;
+    const std::wstring folder = m_path.substr(0, slash + 1), current = m_path.substr(slash + 1);
+    const std::vector<std::wstring> names = FolderNav::ListImages(folder, current);
+    std::wstring name = current;
+    bool wrapped = false;
+    for (size_t tries = 0; tries < names.size(); ++tries) {
+        bool stepWrapped = false;
+        const int i = FolderNav::Neighbor(names, name, dir, stepWrapped);
+        if (i < 0) break;
+        wrapped = wrapped || stepWrapped;
+        name = names[(size_t)i];
+        if (FolderNav::SameName(name, current)) break;   // einmal herum: kein anderes Bild
+        const std::wstring path = folder + name;
+        ImageFile::Status status = ImageFile::Status::Error;
+        std::wstring error;
+        auto img = ImageFile::LoadFile(path, status, error);
+        Settings::Log(L"nav %+d %ls: status %d%ls %ls", dir, path.c_str(), (int)status,
+                      stepWrapped ? L" (wrapped)" : L"", error.c_str());
+        if (status == ImageFile::Status::Unsupported) continue;
+        const std::wstring oldPath = m_path;
+        SetImage(std::move(img), path, error);
+        UpdateListerCaption(oldPath, path);
+        if (wrapped)
+            ShowNavOsd(dir > 0 ? Tr(L"End of folder – back to the first image",
+                                    L"Ende des Ordners – weiter mit dem ersten Bild")
+                               : Tr(L"Start of folder – on to the last image",
+                                    L"Anfang des Ordners – weiter mit dem letzten Bild"));
+        return;
+    }
+    ShowNavOsd(Tr(L"No other images in this folder", L"Keine weiteren Bilder in diesem Ordner"));
+}
+
+// Der Lister zeigt den Dateinamen im Titel ("Lister - [C:\…\bild.png]"):
+// beim Blättern mitführen. Steht der alte Pfad nicht darin, bleibt er.
+void ImageView::UpdateListerCaption(const std::wstring& oldPath, const std::wstring& newPath)
+{
+    if (m_quickView) return;
+    const HWND lister = GetAncestor(m_hwnd, GA_ROOT);
+    const int len = GetWindowTextLengthW(lister);
+    if (len <= 0) return;
+    std::wstring title((size_t)len + 1, L'\0');
+    title.resize((size_t)GetWindowTextW(lister, title.data(), len + 1));
+    const size_t pos = title.find(oldPath);
+    if (pos == std::wstring::npos) return;
+    title.replace(pos, oldPath.size(), newPath);
+    SetWindowTextW(lister, title.c_str());
+}
+
 void ImageView::ForwardKey(UINT vk)
 {
     const UINT scan = MapVirtualKeyW(vk, MAPVK_VK_TO_VSC);
@@ -371,11 +435,15 @@ void ImageView::OnKeyDown(UINT vk)
         }
         return;
     }
+    // Pfeiltasten: gezoomtes Bild verschieben; ist das ganze Bild zu sehen,
+    // blättern sie im Ordner (nicht in der Schnellansicht: dort blättert TC
+    // selbst über den Dateicursor).
+    const bool pan = m_vp.CanPan();
     switch (vk) {
-    case VK_LEFT:  if (m_vp.CanPan()) PanKey(-1, 0); return;
-    case VK_RIGHT: if (m_vp.CanPan()) PanKey(+1, 0); return;
-    case VK_UP:    if (m_vp.CanPan()) PanKey(0, -1); return;
-    case VK_DOWN:  if (m_vp.CanPan()) PanKey(0, +1); return;
+    case VK_LEFT:  if (pan) PanKey(-1, 0); else if (!m_quickView) Navigate(-1); return;
+    case VK_RIGHT: if (pan) PanKey(+1, 0); else if (!m_quickView) Navigate(+1); return;
+    case VK_UP:    if (pan) PanKey(0, -1); else if (!m_quickView) Navigate(-1); return;
+    case VK_DOWN:  if (pan) PanKey(0, +1); else if (!m_quickView) Navigate(+1); return;
     case VK_F1:    ShowHelp(); return;
     case VK_ESCAPE:
         // Schnellansicht: Esc gehört TC, nicht dem Plugin.
@@ -405,6 +473,13 @@ void ImageView::ShowOsd(const std::wstring& text)
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
+void ImageView::ShowNavOsd(const std::wstring& text)
+{
+    m_navOsd = text;
+    SetTimer(m_hwnd, kTimerNavOsd, kNavOsdMs, nullptr);
+    InvalidateRect(m_hwnd, nullptr, FALSE);
+}
+
 std::wstring ImageView::ZoomOsdText() const
 {
     std::wstring text = PercentText(m_vp.Scale());
@@ -428,6 +503,7 @@ void ImageView::ShowHelp()
         L"/ (num pad) – actual size (100 %)\n"
         L"Double-click – fit ↔ 100 %\n"
         L"Drag or arrow keys – move the zoomed image\n"
+        L"→ ↓ / ← ↑ (whole image visible) – next / previous image in the folder\n"
         L"Ctrl+C – copy the image\n"
         L"Alt+S – convert (PNG, JPG, JPEG 2000, GIF)\n"
         L"N / P – next / previous file\n"
@@ -439,6 +515,7 @@ void ImageView::ShowHelp()
         L"/ (Ziffernblock) – Originalgröße (100 %)\n"
         L"Doppelklick – Einpassen ↔ 100 %\n"
         L"Ziehen oder Pfeiltasten – gezoomtes Bild verschieben\n"
+        L"→ ↓ / ← ↑ (ganzes Bild sichtbar) – nächstes / vorheriges Bild im Ordner\n"
         L"Strg+C – Bild kopieren\n"
         L"Alt+S – umwandeln (PNG, JPG, JPEG 2000, GIF)\n"
         L"N / P – nächste / vorherige Datei\n"
@@ -702,12 +779,17 @@ LRESULT ImageView::HandleMessage(UINT msg, WPARAM wp, LPARAM lp)
             KillTimer(m_hwnd, kTimerOsd);
             m_osd.clear();
             InvalidateRect(m_hwnd, nullptr, FALSE);
+        } else if (wp == kTimerNavOsd) {
+            KillTimer(m_hwnd, kTimerNavOsd);
+            m_navOsd.clear();
+            InvalidateRect(m_hwnd, nullptr, FALSE);
         }
         return 0;
 
     case WM_DESTROY:
         KillTimer(m_hwnd, kTimerAnim);
         KillTimer(m_hwnd, kTimerOsd);
+        KillTimer(m_hwnd, kTimerNavOsd);
         DiscardDeviceResources();
         return 0;
     }

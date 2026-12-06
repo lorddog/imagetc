@@ -23,6 +23,7 @@
  *            wheel <x,y,d>    Mausrad um d (120 = eine Raste vor) über x,y
  *            drag <x,y,x2,y2> mit gedrückter linker Taste von x,y nach x2,y2 ziehen
  *            resize <WxH>     Fenstergröße des Hosts ändern
+ *            title            Fenstertitel ins Log ("Lister - [datei]" wie in TC)
  *            close            ListCloseWindow
  *
  * Umwandeln-Dialog (Alt+S), Koordinaten relativ zum Dialogfenster:
@@ -440,6 +441,8 @@ void RunAction(const Action& a)
         SetWindowPos(g_main, nullptr, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     } else if (a.name == L"answer") {
         AnswerDialog(arg);
+    } else if (a.name == L"title") {
+        Log(L"title: [%ls]", WindowText(g_main).c_str());
     } else if (a.name == L"close") {
         ClosePlugin();
     } else if (a.name == L"exit") {
@@ -558,7 +561,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int)
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.lpszClassName = L"WebpTcHarness";
     RegisterClassW(&wc);
-    g_main = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, L"WebpTC Harness",
+    // Titel wie der Lister von TC: das Plugin führt ihn beim Blättern mit.
+    const std::wstring caption = L"Lister - [" + file + L"]";
+    g_main = CreateWindowExW(WS_EX_TOPMOST, wc.lpszClassName, caption.c_str(),
                              WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                              40, 40, width, height, nullptr, nullptr, hInst, nullptr);
     ShowWindow(g_main, SW_SHOW);

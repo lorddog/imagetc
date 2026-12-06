@@ -17,6 +17,7 @@ for 32 and 64 bit.
 - Fits large images to the window when opened (small ones stay at 100 %)
 - Zoom with the mouse wheel (around the pointer) or **+ / −**; **0** fits again
 - Drag with the mouse (or use the arrow keys) to move the zoomed image
+- Arrow keys browse the images in the folder, wrapping around at the end
 - Transparency on a checkerboard, animated WebP and GIF play
 - JPG photos are rotated according to their EXIF orientation
 - **Ctrl+C** copies the image; colors and dark mode follow Total Commander

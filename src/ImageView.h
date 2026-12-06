@@ -6,7 +6,8 @@
  * Credits are appreciated but not required.
  *
  * Anzeigefenster: zeichnet das Bild mit Direct2D (Hardware, Alpha, gute
- * Verkleinerung), zoomt mit Mausrad und + / −, verschiebt per Ziehen.
+ * Verkleinerung), zoomt mit Mausrad und + / −, verschiebt per Ziehen und
+ * blättert mit den Pfeiltasten durch die Bilder im Ordner.
  */
 #pragma once
 #include "Theme.h"
@@ -57,17 +58,20 @@ private:
     void Render();
     void DrawImage();
     void DrawMessage(const std::wstring& text);
-    void DrawOsd();
+    void DrawOsd(const std::wstring& text, bool topLeft);
 
     // Bedienung
     void ZoomStepAt(int steps, double x, double y);
     void ZoomToAt(double scale, double x, double y);
     void FitToWindow();
     void PanKey(int dx, int dy);
+    void Navigate(int dir);
+    void UpdateListerCaption(const std::wstring& oldPath, const std::wstring& newPath);
     void OnKeyDown(UINT vk);
     void ForwardKey(UINT vk);
     void UpdateCursor();
     void ShowOsd(const std::wstring& text);
+    void ShowNavOsd(const std::wstring& text);
     void ShowZoomOsd();
     std::wstring ZoomOsdText() const;
     void ShowHelp();
@@ -108,8 +112,9 @@ private:
     POINT m_dragLast{};
     int   m_wheelAccum = 0;
 
-    std::wstring m_osd;
+    std::wstring m_osd;               // Hinweis unten rechts (Zoom, Kopieren …)
     bool         m_osdZoom = false;   // m_osd zeigt den Zoom (bei Größenänderung aktualisieren)
+    std::wstring m_navOsd;            // Hinweis oben links beim Blättern im Ordner
 
     // Läuft ab, sobald das Objekt zerstört ist: der Umwandeln-Dialog ist modal
     // und kehrt womöglich erst zurück, nachdem TC den Betrachter geschlossen hat.

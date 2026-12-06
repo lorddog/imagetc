@@ -5,6 +5,7 @@
  * Die Testdaten erzeugt der Test selbst (libwebp-Encoder und eigene Kodierer).
  */
 #include "Converter.h"
+#include "FolderNav.h"
 #include "Jpeg2000.h"
 #include "Lang.h"
 #include "Viewport.h"
@@ -730,6 +731,55 @@ void TestWriteFile()
     CHECK(!err.empty());
 }
 
+void TestFolderNav()
+{
+    using namespace FolderNav;
+    // Endungen
+    CHECK(IsImageName(L"a.PNG") && IsImageName(L"foto.jpeg") && IsImageName(L"x.jp2") && IsImageName(L"y.Webp"));
+    CHECK(!IsImageName(L"a.txt") && !IsImageName(L"ohne_endung") && !IsImageName(L"bild.png.bak"));
+    CHECK(!IsImageName(L"ordner.png\\datei"));
+    // Reihenfolge wie im Explorer
+    CHECK(Compare(L"bild2.png", L"bild10.png") < 0);
+    CHECK(Compare(L"a.png", L"B.png") < 0 && Compare(L"B.png", L"a.png") > 0);
+    CHECK(Compare(L"x.png", L"x.png") == 0);
+    CHECK(SameName(L"Bild.PNG", L"bild.png") && !SameName(L"bild.png", L"bild.jpg"));
+
+    // Nachbarn mit Ringsherum
+    const std::vector<std::wstring> abc = { L"a.png", L"b.png", L"c.png" };
+    bool wrapped = true;
+    CHECK(Neighbor(abc, L"b.png", +1, wrapped) == 2 && !wrapped);
+    CHECK(Neighbor(abc, L"B.PNG", -1, wrapped) == 0 && !wrapped);
+    CHECK(Neighbor(abc, L"c.png", +1, wrapped) == 0 && wrapped);     // letztes → erstes
+    CHECK(Neighbor(abc, L"a.png", -1, wrapped) == 2 && wrapped);     // erstes → letztes
+    CHECK(Neighbor(abc, L"bb.png", +1, wrapped) == 2 && !wrapped);   // gelöscht: Stelle zählt
+    CHECK(Neighbor(abc, L"bb.png", -1, wrapped) == 1 && !wrapped);
+    CHECK(Neighbor(abc, L"z.png", +1, wrapped) == 0 && wrapped);
+    CHECK(Neighbor(abc, L"0.png", -1, wrapped) == 2 && wrapped);
+    CHECK(Neighbor({ L"a.png" }, L"a.png", +1, wrapped) == 0 && wrapped);   // nur ein Bild
+    CHECK(Neighbor({}, L"a.png", +1, wrapped) == -1);
+
+    // Ordner lesen: nur Bilder, sortiert, versteckte nur als gezeigte Datei
+    wchar_t tmp[MAX_PATH + 1];
+    GetTempPathW(MAX_PATH + 1, tmp);
+    const std::wstring dir = std::wstring(tmp) + L"webptest_nav\\";
+    CreateDirectoryW(dir.c_str(), nullptr);
+    CreateDirectoryW((dir + L"unterordner.png").c_str(), nullptr);
+    const wchar_t* files[] = { L"bild10.png", L"bild2.jpg", L"Z.webp", L"notiz.txt", L"versteckt.gif" };
+    for (const wchar_t* f : files) {
+        const HANDLE h = CreateFileW((dir + f).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+        if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+    }
+    SetFileAttributesW((dir + L"versteckt.gif").c_str(), FILE_ATTRIBUTE_HIDDEN);
+    CHECK((ListImages(dir, L"bild2.jpg") == std::vector<std::wstring>{ L"bild2.jpg", L"bild10.png", L"Z.webp" }));
+    CHECK((ListImages(dir, L"versteckt.gif") ==
+           std::vector<std::wstring>{ L"bild2.jpg", L"bild10.png", L"versteckt.gif", L"Z.webp" }));
+    CHECK(ListImages(dir + L"gibt_es_nicht\\", L"").empty());
+    SetFileAttributesW((dir + L"versteckt.gif").c_str(), FILE_ATTRIBUTE_NORMAL);
+    for (const wchar_t* f : files) DeleteFileW((dir + f).c_str());
+    RemoveDirectoryW((dir + L"unterordner.png").c_str());
+    RemoveDirectoryW(dir.c_str());
+}
+
 void TestTexts()
 {
     Lang::Set(Lang::Id::English);
@@ -1216,6 +1266,7 @@ int wmain(int argc, wchar_t** argv)
     TestGifCanvas();
     TestLoadFormats();
     TestWriteFile();
+    TestFolderNav();
     TestTexts();
     std::printf("%d Prüfungen, %d fehlgeschlagen\n", g_checks, g_failed);
     return g_failed ? 1 : 0;

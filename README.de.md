@@ -11,7 +11,7 @@ Abhängigkeiten außer Windows-Systembibliotheken, für 32 und 64 Bit.
 
 - [English version](README.en.md)
 
-> **Status:** Version 0.1
+> **Status:** Version 0.2
 
 ## Funktionen
 
@@ -27,6 +27,14 @@ Abhängigkeiten außer Windows-Systembibliotheken, für 32 und 64 Bit.
   selbst eine Stufe. Unten rechts erscheint kurz der aktuelle Zoom.
 - **Verschieben** des gezoomten Bildes mit gedrückter linker Maustaste oder den
   Pfeiltasten. Das Bild lässt sich nicht über seinen Rand hinausschieben.
+- **Blättern im Ordner** mit den Pfeiltasten, sobald das ganze Bild zu sehen
+  ist: **→** / **↓** nächstes, **←** / **↑** vorheriges Bild. Nach dem letzten
+  geht es mit dem ersten weiter und umgekehrt; ein kurzer Hinweis oben links
+  zeigt das an. Reihenfolge wie im Explorer (`bild2` vor `bild10`). Dateien,
+  die nur wie ein Bild heißen, und versteckte Dateien werden übersprungen. Der
+  Lister-Titel zeigt die neue Datei. In der Schnellansicht blättert TC selbst
+  über den Dateicursor; **N** / **P** von TC gehen weiter von der Datei aus, mit
+  der der Lister geöffnet wurde.
 - **Transparenz** wird auf einem dezenten Schachbrett gezeigt.
 - **Animierte WebP- und GIF-Dateien** laufen ab, mit den Frame-Zeiten und
   Wiederholungen aus der Datei. GIF-Teilbilder werden wie im Browser
@@ -53,6 +61,8 @@ Abhängigkeiten außer Windows-Systembibliotheken, für 32 und 64 Bit.
 | Doppelklick | Eingepasst → 100 % an der Klickstelle, sonst → Einpassen |
 | Linke Maustaste ziehen | Gezoomtes Bild verschieben |
 | Pfeiltasten | Gezoomtes Bild verschieben |
+| **→** / **↓** (ganzes Bild sichtbar) | Nächstes Bild im Ordner (nach dem letzten das erste) |
+| **←** / **↑** (ganzes Bild sichtbar) | Vorheriges Bild im Ordner (vor dem ersten das letzte) |
 | **Strg+C** | Bild kopieren |
 | **Alt+S** | Umwandeln (PNG, JPG, JPEG 2000, GIF) |
 | **F1** | Tastenübersicht |
@@ -210,7 +220,8 @@ Ausgabe in `dist\`:
   abgeschnittene Dateien), EXIF-Ausrichtung (alle acht Fälle), GIF-Leinwand
   (Versatz, Transparenz, Entsorgung 1/2/3), Verkleinern für die Anzeige,
   Zoom-Mathematik (Einpassen, Zoomstufen, fester Ankerpunkt, Verschieben,
-  Größenänderung) und Umwandeln (PNG und verlustfreies JPEG 2000 pixelgenau
+  Größenänderung), Blättern im Ordner (Reihenfolge, nur Bilder, versteckte
+  Dateien, ringsherum) und Umwandeln (PNG und verlustfreies JPEG 2000 pixelgenau
   mit allen Alpha-Stufen, JPG und JPEG 2000 werden mit sinkender Qualität
   kleiner, Weiß unter Transparenz, GIF mit Transparenz, Bildzeiten und
   Wiederholungen, Schreiben mit Ersetzen). Läuft bei `build.ps1` automatisch
@@ -232,7 +243,10 @@ Ausgabe in `dist\`:
 ```
 
 `-Flags 128` = `lcp_darkmode`. Die Farben kommen wie im echten TC aus der
-`wincmd.ini`, auf die `COMMANDER_INI` zeigt.
+`wincmd.ini`, auf die `COMMANDER_INI` zeigt. Das Fenster heißt wie der Lister
+`Lister - [datei]`; die Aktion `title` schreibt den Titel ins Log (zum Prüfen
+des Blätterns mit `key 0x27` / `key 0x25`). Screenshots beim Blättern in einen
+anderen Ordner legen (`-Out`), sonst werden sie mitgeblättert.
 
 Den Umwandeln-Dialog bedienen die Aktionen `postkey A+0x53` (Alt+S über die
 Nachrichtenschleife), `cinfo`, `cshot`, `ctext`, `cclick`, `cresize`,
