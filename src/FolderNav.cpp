@@ -15,7 +15,7 @@ namespace {
 
 // Wie ListGetDetectString in plugin.cpp
 const wchar_t* const kExtensions[] = { L"webp", L"png", L"jpg", L"jpeg", L"jpe", L"jfif", L"gif",
-                                       L"jp2",  L"j2k", L"j2c", L"jpc",  L"jpf", L"jpx" };
+                                       L"jp2",  L"j2k", L"j2c", L"jpc",  L"jpf", L"jpx",  L"bnr" };
 
 } // namespace
 

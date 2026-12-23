@@ -1,7 +1,7 @@
 # WebpTC
 
-Total Commander lister plugin (WLX) for viewing images: WebP, PNG, JPG, GIF and
-JPEG 2000.
+Total Commander lister plugin (WLX) for viewing images: WebP, PNG, JPG, GIF,
+JPEG 2000 and GameCube banners (`.bnr`).
 
 - [Deutsch](README.de.md)
 - [English](README.en.md)
@@ -14,6 +14,8 @@ JPG and GIF go through the Windows Imaging Component. Rendered with Direct2D,
 for 32 and 64 bit.
 
 - WebP, PNG, JPG, GIF and JPEG 2000, recognized by content, not by extension
+- GameCube banners (`opening.bnr`): view the 96 × 32 banner image and save it
+  as PNG (or JPG, JPEG 2000, GIF) with Alt+S
 - Fits large images to the window when opened (small ones stay at 100 %)
 - Zoom with the mouse wheel (around the pointer) or **+ / −**; **0** fits again
 - Drag with the mouse (or use the arrow keys) to move the zoomed image

@@ -1,23 +1,29 @@
 # WebpTC
 
 A [Total Commander](https://www.ghisler.com/) lister plugin (WLX) for viewing
-images – **WebP, PNG, JPG, GIF and JPEG 2000** – with F3 or in Quick View
-(Ctrl+Q).
+images – **WebP, PNG, JPG, GIF, JPEG 2000 and GameCube banners** – with F3 or
+in Quick View (Ctrl+Q).
 
 Native C++ with statically linked [libwebp](https://chromium.googlesource.com/webm/libwebp)
 and [OpenJPEG](https://www.openjpeg.org/); PNG, JPG and GIF are read and
-written by the Windows Imaging Component (WIC). Rendered with Direct2D. No
+written by the Windows Imaging Component (WIC), GameCube banners are read by a
+small decoder of its own. Rendered with Direct2D. No
 dependencies besides the Windows system libraries, for 32 and 64 bit.
 
 - [Deutsche Version](README.de.md)
 
-> **Status:** version 0.2
+> **Status:** version 0.3
 
 ## Features
 
 - **Formats:** WebP, PNG, JPG, GIF and JPEG 2000 (`.jp2`, also raw codestreams
   `.j2k`). The format is recognized by content, not by extension: a PNG file
   named `image.webp` still shows correctly.
+- **GameCube banners** (`opening.bnr`, BNR1 and BNR2): the 96 × 32 banner
+  image with its transparency. It opens at 100 %; enlarge it with **+** or the
+  mouse wheel, from 400 % pixels are shown exactly. **Alt+S** saves it, e.g.
+  as PNG. The plugin does not show the banner's texts (game name, maker). Wii
+  banners are a different format and are not recognized.
 - **Fits the window when opened:** large images are scaled down until they are
   fully visible. Small images stay at 100 % (no upscaling). As long as the
   image is fitted, it follows every resize of the window.
@@ -139,9 +145,9 @@ else → English. Set `Language=de` or `Language=en` to override (see
    Plugins → Lister plugins**.
 
 TC offers the plugin these extensions: `webp`, `png`, `jpg`, `jpeg`, `jpe`,
-`jfif`, `gif`, `jp2`, `j2k`, `j2c`, `jpc`, `jpf`, `jpx`. The plugin decides the
-format by content; if it matches none of the five formats, TC uses another
-viewer. Damaged files show a message with the reason. The keyword `MULTIMEDIA`
+`jfif`, `gif`, `jp2`, `j2k`, `j2c`, `jpc`, `jpf`, `jpx`, `bnr`. The plugin
+decides the format by content; if it matches none of the formats, TC uses
+another viewer. Damaged files show a message with the reason. The keyword `MULTIMEDIA`
 in front of the list gives the plugin priority over TC's internal image
 viewer; without it TC shows PNG, JPG and GIF itself.
 
@@ -149,13 +155,16 @@ You can tell that the plugin shows an image by the zoom display at the bottom
 right when turning the mouse wheel, and by **Alt+S** opening the "Convert"
 dialog.
 
-### Updating an installation that only knew WebP
+### Updating when new extensions were added
 
 TC asks a plugin for its extension list only when it is first installed and
 stores it in `wincmd.ini` (section `[ListerPlugins]`, entry `n_detect`,
 n = the plugin's number). Replacing the DLL does not change it, and in a test
-reinstalling `webptc.zip` did not renew it either. TC then keeps opening PNG,
-JPG and GIF with its own viewer. Two ways out:
+reinstalling `webptc.zip` did not renew it either. The plugin is then not
+offered new extensions: with an installation that only knew WebP, TC keeps
+opening PNG, JPG and GIF with its own viewer; with one that did not know
+GameCube banners yet, TC does not open `.bnr` files with the plugin. Two ways
+out:
 
 1. Remove the plugin under **Configuration → Options → Plugins → Lister
    plugins** and add it again. When adding, TC asks for the list again.
@@ -163,7 +172,7 @@ JPG and GIF with its own viewer. Two ways out:
    (number 3 in this example):
 
    ```ini
-   3_detect="MULTIMEDIA & (EXT="WEBP" | EXT="PNG" | EXT="JPG" | EXT="JPEG" | EXT="JPE" | EXT="JFIF" | EXT="GIF" | EXT="JP2" | EXT="J2K" | EXT="J2C" | EXT="JPC" | EXT="JPF" | EXT="JPX")"
+   3_detect="MULTIMEDIA & (EXT="WEBP" | EXT="PNG" | EXT="JPG" | EXT="JPEG" | EXT="JPE" | EXT="JFIF" | EXT="GIF" | EXT="JP2" | EXT="J2K" | EXT="J2C" | EXT="JPC" | EXT="JPF" | EXT="JPX" | EXT="BNR")"
    ```
 
    Back up `wincmd.ini` first, then start TC.
@@ -208,7 +217,8 @@ Output in `dist\`:
 
 - `build64\bin\webptest.exe` – decoder tests (WebP with alpha, lossy,
   animation with frame times and loops; PNG, JPG, GIF animations, JPEG 2000 as
-  JP2 and codestream; recognition by content; truncated files), EXIF
+  JP2 and codestream; GameCube banners with tile order, both RGB5A3 pixel
+  kinds, BNR1 and BNR2; recognition by content; truncated files), EXIF
   orientation (all eight cases), GIF canvas (offset, transparency, disposal
   1/2/3), downscaling for display, zoom math (fit, zoom steps, fixed anchor
   point, panning, resizing), folder browsing (order, images only, hidden

@@ -496,7 +496,7 @@ void ImageView::ShowZoomOsd()
 void ImageView::ShowHelp()
 {
     const std::wstring text = Tr(
-        L"WebpTC " WEBPTC_VERSION L" – image viewer (WebP, PNG, JPG, GIF, JPEG 2000)\n\n"
+        L"WebpTC " WEBPTC_VERSION L" – image viewer (WebP, PNG, JPG, GIF, JPEG 2000, GameCube banner)\n\n"
         L"Mouse wheel – zoom around the mouse pointer\n"
         L"+ / − – zoom in / out\n"
         L"0 or * – fit to window\n"
@@ -508,7 +508,7 @@ void ImageView::ShowHelp()
         L"Alt+S – convert (PNG, JPG, JPEG 2000, GIF)\n"
         L"N / P – next / previous file\n"
         L"Esc – close Lister",
-        L"WebpTC " WEBPTC_VERSION L" – Bildbetrachter (WebP, PNG, JPG, GIF, JPEG 2000)\n\n"
+        L"WebpTC " WEBPTC_VERSION L" – Bildbetrachter (WebP, PNG, JPG, GIF, JPEG 2000, GameCube-Banner)\n\n"
         L"Mausrad – zoomen um den Mauszeiger\n"
         L"+ / − – vergrößern / verkleinern\n"
         L"0 oder * – ins Fenster einpassen\n"

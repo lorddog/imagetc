@@ -106,7 +106,7 @@ private:
     std::unique_ptr<Impl> m;
 };
 
-// Ganze Bilddatei (WebP, PNG, JPG, GIF, JPEG 2000) als GIF: ein Standbild
+// Ganze Bilddatei (WebP, PNG, JPG, GIF, JPEG 2000, GameCube-Banner) als GIF: ein Standbild
 // oder alle Frames einer Animation mit ihren Zeiten und Wiederholungen.
 // cancel wird vor jedem Frame gefragt; true = abbrechen (Ergebnis false,
 // error leer).

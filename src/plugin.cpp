@@ -131,7 +131,7 @@ void __stdcall ListGetDetectString(char* DetectString, int maxlen)
 {
     static const char full[] = "MULTIMEDIA & (EXT=\"WEBP\" | EXT=\"PNG\" | EXT=\"JPG\" | EXT=\"JPEG\" | EXT=\"JPE\" | "
                                "EXT=\"JFIF\" | EXT=\"GIF\" | EXT=\"JP2\" | EXT=\"J2K\" | EXT=\"J2C\" | EXT=\"JPC\" | "
-                               "EXT=\"JPF\" | EXT=\"JPX\")";
+                               "EXT=\"JPF\" | EXT=\"JPX\" | EXT=\"BNR\")";
     static const char webpOnly[] = "MULTIMEDIA & EXT=\"WEBP\"";
     if (!DetectString || maxlen <= 0) return;
     Settings::Log(L"ListGetDetectString maxlen=%d", maxlen);

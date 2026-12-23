@@ -1,5 +1,5 @@
 [plugininstall]
-description=WebpTC - Image viewer for WebP, PNG, JPG, GIF, JPEG 2000 / Bildbetrachter
+description=WebpTC - Image viewer for WebP, PNG, JPG, GIF, JPEG 2000, GameCube banners / Bildbetrachter
 type=wlx
 file=webptc.wlx
 defaultdir=WebpTC

@@ -1,23 +1,30 @@
 # WebpTC
 
 Ein [Total Commander](https://www.ghisler.com/) Lister-Plugin (WLX) zum Anzeigen
-von Bildern – **WebP, PNG, JPG, GIF und JPEG 2000** – direkt mit F3 oder in der
-Schnellansicht (Strg+Q).
+von Bildern – **WebP, PNG, JPG, GIF, JPEG 2000 und GameCube-Banner** – direkt
+mit F3 oder in der Schnellansicht (Strg+Q).
 
 Natives C++ mit statisch gelinktem [libwebp](https://chromium.googlesource.com/webm/libwebp)
 und [OpenJPEG](https://www.openjpeg.org/); PNG, JPG und GIF liest und schreibt
-die Windows Imaging Component (WIC). Darstellung über Direct2D. Keine
+die Windows Imaging Component (WIC), GameCube-Banner liest ein eigener kleiner
+Dekoder. Darstellung über Direct2D. Keine
 Abhängigkeiten außer Windows-Systembibliotheken, für 32 und 64 Bit.
 
 - [English version](README.en.md)
 
-> **Status:** Version 0.2
+> **Status:** Version 0.3
 
 ## Funktionen
 
 - **Formate:** WebP, PNG, JPG, GIF und JPEG 2000 (`.jp2`, auch reiner
   Codestream `.j2k`). Erkannt wird am Inhalt, nicht an der Endung: Eine PNG-Datei
   namens `bild.webp` wird trotzdem richtig gezeigt.
+- **GameCube-Banner** (`opening.bnr`, BNR1 und BNR2): das Bannerbild mit
+  96 × 32 Pixeln und seiner Transparenz. Es öffnet bei 100 %; mit **+** oder
+  dem Mausrad vergrößern, ab 400 % werden die Pixel exakt gezeigt. **Alt+S**
+  speichert es z. B. als PNG. Die Texte im Banner (Spielname, Hersteller)
+  zeigt das Plugin nicht. Wii-Banner sind ein anderes Format und werden nicht
+  erkannt.
 - **Passt beim Öffnen ins Fenster:** große Bilder werden so verkleinert, dass
   sie ganz sichtbar sind. Kleine Bilder bleiben bei 100 % (werden nicht
   hochskaliert). Solange eingepasst ist, folgt das Bild jeder Größenänderung
@@ -145,8 +152,8 @@ unabhängig von TC eine feste Sprache möchte, setzt `Language=de` bzw.
    Lister-Plugins** `webptc.wlx64` bzw. `webptc.wlx` hinzufügen.
 
 TC bietet dem Plugin diese Endungen an: `webp`, `png`, `jpg`, `jpeg`, `jpe`,
-`jfif`, `gif`, `jp2`, `j2k`, `j2c`, `jpc`, `jpf`, `jpx`. Welches Format eine
-Datei hat, entscheidet das Plugin am Inhalt; passt er zu keinem der fünf
+`jfif`, `gif`, `jp2`, `j2k`, `j2c`, `jpc`, `jpf`, `jpx`, `bnr`. Welches Format
+eine Datei hat, entscheidet das Plugin am Inhalt; passt er zu keinem der
 Formate, nimmt TC einen anderen Viewer. Beschädigte Dateien zeigen eine Meldung
 mit dem Grund. Das Schlüsselwort `MULTIMEDIA` vor der Liste gibt dem Plugin
 Vorrang vor dem eingebauten Bildbetrachter von TC; ohne es zeigt TC PNG, JPG
@@ -156,14 +163,16 @@ Ob das Plugin ein Bild anzeigt, erkennt man an der Zoomanzeige unten rechts
 beim Drehen des Mausrads und daran, dass **Alt+S** den Dialog „Umwandeln“
 öffnet.
 
-### Update einer Installation, die nur WebP kannte
+### Update, wenn neue Endungen dazugekommen sind
 
 TC fragt die Endungsliste eines Plugins nur beim ersten Installieren ab und
 merkt sich sie in der `wincmd.ini` (Abschnitt `[ListerPlugins]`, Eintrag
 `n_detect`, n = Nummer des Plugins). Ein Ersetzen der DLL ändert daran nichts,
 und auch ein erneutes Installieren von `webptc.zip` hat sie im Test nicht
-erneuert. Dann öffnet TC PNG, JPG und GIF weiter mit dem eigenen Betrachter.
-Zwei Wege:
+erneuert. Dann bekommt das Plugin neue Endungen nicht angeboten: Bei einer
+Installation, die nur WebP kannte, öffnet TC PNG, JPG und GIF weiter mit dem
+eigenen Betrachter; bei einer, die noch keine GameCube-Banner kannte, öffnet
+TC `.bnr`-Dateien nicht mit dem Plugin. Zwei Wege:
 
 1. Unter **Konfiguration → Einstellungen → Plugins → Lister-Plugins** das
    Plugin entfernen und neu hinzufügen. Beim Hinzufügen fragt TC die Liste neu
@@ -172,7 +181,7 @@ Zwei Wege:
    Plugins ersetzen (hier als Nummer 3):
 
    ```ini
-   3_detect="MULTIMEDIA & (EXT="WEBP" | EXT="PNG" | EXT="JPG" | EXT="JPEG" | EXT="JPE" | EXT="JFIF" | EXT="GIF" | EXT="JP2" | EXT="J2K" | EXT="J2C" | EXT="JPC" | EXT="JPF" | EXT="JPX")"
+   3_detect="MULTIMEDIA & (EXT="WEBP" | EXT="PNG" | EXT="JPG" | EXT="JPEG" | EXT="JPE" | EXT="JFIF" | EXT="GIF" | EXT="JP2" | EXT="J2K" | EXT="J2C" | EXT="JPC" | EXT="JPF" | EXT="JPX" | EXT="BNR")"
    ```
 
    Vorher eine Sicherung der `wincmd.ini` anlegen, danach TC starten.
@@ -216,8 +225,9 @@ Ausgabe in `dist\`:
 
 - `build64\bin\webptest.exe` – Tests für Dekoder (WebP mit Alpha,
   verlustbehaftet, Animation mit Frame-Zeiten und Wiederholungen; PNG, JPG,
-  GIF-Animationen, JPEG 2000 als JP2 und Codestream; Erkennung am Inhalt;
-  abgeschnittene Dateien), EXIF-Ausrichtung (alle acht Fälle), GIF-Leinwand
+  GIF-Animationen, JPEG 2000 als JP2 und Codestream; GameCube-Banner mit
+  Kachelreihenfolge, beiden RGB5A3-Pixelarten, BNR1 und BNR2; Erkennung am
+  Inhalt; abgeschnittene Dateien), EXIF-Ausrichtung (alle acht Fälle), GIF-Leinwand
   (Versatz, Transparenz, Entsorgung 1/2/3), Verkleinern für die Anzeige,
   Zoom-Mathematik (Einpassen, Zoomstufen, fester Ankerpunkt, Verschieben,
   Größenänderung), Blättern im Ordner (Reihenfolge, nur Bilder, versteckte

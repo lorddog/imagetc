@@ -1,5 +1,5 @@
 /**
- * WebpTC — Tests für Dekoder (ImageFile: WebP, PNG, JPG, GIF, JPEG 2000),
+ * WebpTC — Tests für Dekoder (ImageFile: WebP, PNG, JPG, GIF, JPEG 2000, GameCube-Banner),
  * Pixelarbeit (EXIF-Drehung, Verkleinern, GIF-Leinwand), Zoom-Mathematik
  * (Viewport) und Umwandeln nach PNG, JPG, JPEG 2000 und GIF (Converter).
  * Die Testdaten erzeugt der Test selbst (libwebp-Encoder und eigene Kodierer).
@@ -736,6 +736,7 @@ void TestFolderNav()
     using namespace FolderNav;
     // Endungen
     CHECK(IsImageName(L"a.PNG") && IsImageName(L"foto.jpeg") && IsImageName(L"x.jp2") && IsImageName(L"y.Webp"));
+    CHECK(IsImageName(L"opening.bnr") && IsImageName(L"OPENING.BNR"));
     CHECK(!IsImageName(L"a.txt") && !IsImageName(L"ohne_endung") && !IsImageName(L"bild.png.bak"));
     CHECK(!IsImageName(L"ordner.png\\datei"));
     // Reihenfolge wie im Explorer
@@ -808,12 +809,114 @@ void TestSniff()
     CHECK(kind({ 'G', 'I', 'F', '8', '9', 'a' }) == ImageKind::Gif);
     CHECK(kind({ 0, 0, 0, 12, 'j', 'P', ' ', ' ', 0x0D, 0x0A, 0x87, 0x0A }) == ImageKind::Jp2);
     CHECK(kind({ 0xFF, 0x4F, 0xFF, 0x51 }) == ImageKind::Jp2);
+    CHECK(kind({ 'B', 'N', 'R', '1' }) == ImageKind::Bnr && kind({ 'B', 'N', 'R', '2', 0 }) == ImageKind::Bnr);
+    CHECK(kind({ 'B', 'N', 'R', '3' }) == ImageKind::None && kind({ 'B', 'N', 'R' }) == ImageKind::None);
     CHECK(kind({ 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E' }) == ImageKind::None);
     CHECK(kind({ 'G', 'I', 'F', '8', '8', 'a' }) == ImageKind::None);
     CHECK(kind({ 0xFF, 0xD8 }) == ImageKind::None);
     CHECK(kind({}) == ImageKind::None && ImageFile::Sniff(nullptr, 10) == ImageKind::None);
     CHECK(std::wstring(ImageFile::KindName(ImageKind::Jp2)) == L"JPEG 2000");
     CHECK(std::wstring(ImageFile::KindName(ImageKind::Jpeg)) == L"JPG");
+    Lang::Set(Lang::Id::German);
+    CHECK(std::wstring(ImageFile::KindName(ImageKind::Bnr)) == L"GameCube-Banner");
+    Lang::Set(Lang::Id::English);
+    CHECK(std::wstring(ImageFile::KindName(ImageKind::Bnr)) == L"GameCube banner");
+}
+
+// GameCube-Banner: Kopf, ab 0x20 das Bild (96 × 32, RGB5A3, Kacheln zu 4 × 4,
+// je Pixel zwei Byte, höherwertiges zuerst), dahinter die Texte.
+// raw: Pixelwerte in Dateireihenfolge (Rest 0 = ganz durchsichtig).
+struct RawPixel {
+    int      index;
+    uint16_t value;
+};
+
+std::vector<uint8_t> MakeBanner(const char* magic, size_t size, const std::vector<RawPixel>& raw)
+{
+    std::vector<uint8_t> d(size, 0);
+    memcpy(d.data(), magic, 4);
+    for (const RawPixel& r : raw) {
+        d[0x20 + (size_t)r.index * 2] = (uint8_t)(r.value >> 8);
+        d[0x20 + (size_t)r.index * 2 + 1] = (uint8_t)r.value;
+    }
+    return d;
+}
+
+void TestBanner()
+{
+    std::wstring err;
+    ImageFile::Status st;
+    const auto at = [](const std::vector<uint8_t>& px, int x, int y) {
+        const uint8_t* p = &px[((size_t)y * 96 + (size_t)x) * 4];
+        return std::vector<uint8_t>{ p[0], p[1], p[2], p[3] };
+    };
+    // Dateireihenfolge: Kachel für Kachel, darin zeilenweise. Index 4 ist
+    // x=0/y=1, Index 16 die zweite Kachel (x=4/y=0), Index 384 die erste
+    // Kachel der zweiten Kachelreihe (x=0/y=4), 3071 das letzte Pixel.
+    const std::vector<RawPixel> raw = {
+        { 0, 0xFC00 },      // deckend rot
+        { 1, 0x83E0 },      // deckend grün
+        { 2, 0x8421 },      // deckend, je Kanal 1 von 31 → 8
+        { 4, 0x801F },      // deckend blau
+        { 16, 0x3F81 },     // Alpha 3 von 7 → 109, R 15 → 255, G 8 → 136, B 1 → 17
+        { 384, 0xFFFF },    // deckend weiß
+        { 3071, 0x7ABC },   // Alpha 7 → 255 ohne Bit 15: R 10 → 170, G 11 → 187, B 12 → 204
+    };
+    const auto bnr = MakeBanner("BNR1", 0x1960, raw);
+    auto img = ImageFile::LoadMemory(bnr, st, err);
+    CHECK(st == ImageFile::Status::Ok && img && img->Kind() == ImageKind::Bnr);
+    if (img) {
+        CHECK(img->Width() == 96 && img->Height() == 32 && img->HasAlpha() && !img->IsAnimated());
+        const std::vector<uint8_t> shown(img->Pixels(), img->Pixels() + 96 * 32 * 4);
+        CHECK((at(shown, 0, 0) == std::vector<uint8_t>{ 0, 0, 255, 255 }));
+        CHECK((at(shown, 4, 0) == std::vector<uint8_t>{ 7, 58, 109, 109 }));   // vormultipliziert
+        CHECK((at(shown, 5, 0) == std::vector<uint8_t>{ 0, 0, 0, 0 }));
+    }
+    std::vector<uint8_t> px;
+    int w = 0, h = 0;
+    CHECK(ImageFile::DecodeStraight(bnr, 0, px, w, h, err) && w == 96 && h == 32 && px.size() == 96u * 32 * 4);
+    if (px.size() == 96u * 32 * 4) {
+        CHECK((at(px, 0, 0) == std::vector<uint8_t>{ 0, 0, 255, 255 }));
+        CHECK((at(px, 1, 0) == std::vector<uint8_t>{ 0, 255, 0, 255 }));
+        CHECK((at(px, 2, 0) == std::vector<uint8_t>{ 8, 8, 8, 255 }));
+        CHECK((at(px, 0, 1) == std::vector<uint8_t>{ 255, 0, 0, 255 }));
+        CHECK((at(px, 4, 0) == std::vector<uint8_t>{ 17, 136, 255, 109 }));
+        CHECK((at(px, 0, 4) == std::vector<uint8_t>{ 255, 255, 255, 255 }));
+        CHECK((at(px, 95, 31) == std::vector<uint8_t>{ 204, 187, 170, 255 }));
+        CHECK((at(px, 3, 0) == std::vector<uint8_t>{ 0, 0, 0, 0 }));
+    }
+    CHECK(!ImageFile::DecodeStraight(bnr, 1, px, w, h, err) && !err.empty());
+
+    // Umwandeln: ein Standbild, auch als GIF
+    int frames = 0;
+    CHECK(ImageFile::ForEachStraightFrame(
+        bnr,
+        [&](const ImageFile::StraightFrame& f) {
+            ++frames;
+            return f.width == 96 && f.height == 32 && f.count == 1;
+        },
+        err));
+    CHECK(frames == 1);
+    std::vector<uint8_t> gif;
+    CHECK(Converter::EncodeGifFromFile(bnr, nullptr, gif, err) && !gif.empty());
+
+    // BNR2 (Europa, sechs Sprachen): gleiches Bild
+    img = ImageFile::LoadMemory(MakeBanner("BNR2", 0x1FA0, raw), st, err);
+    CHECK(img && img->Kind() == ImageKind::Bnr && img->Width() == 96);
+    // Ganz deckend: kein Alpha
+    std::vector<RawPixel> full;
+    for (int i = 0; i < 96 * 32; ++i) full.push_back({ i, (uint16_t)(0x8000 | i) });
+    img = ImageFile::LoadMemory(MakeBanner("BNR1", 0x1960, full), st, err);
+    CHECK(img && !img->HasAlpha());
+    // Ohne Texte reicht das Bild; fehlt ein Byte vom Bild: Fehler mit Grund
+    img = ImageFile::LoadMemory(MakeBanner("BNR1", 0x20 + 96 * 32 * 2, raw), st, err);
+    CHECK(img && st == ImageFile::Status::Ok);
+    err.clear();
+    img = ImageFile::LoadMemory(MakeBanner("BNR1", 0x20 + 96 * 32 * 2 - 1, raw), st, err);
+    CHECK(!img && st == ImageFile::Status::Error && !err.empty());
+    err.clear();
+    img = ImageFile::LoadMemory({ 'B', 'N', 'R', '1' }, st, err);
+    CHECK(!img && st == ImageFile::Status::Error && !err.empty());
 }
 
 // JPG mit EXIF-Ausrichtung: APP1 direkt nach SOI einfügen
@@ -1261,6 +1364,7 @@ int wmain(int argc, wchar_t** argv)
     TestGif();
     TestFormats();
     TestSniff();
+    TestBanner();
     TestOrientation();
     TestPixelOps();
     TestGifCanvas();

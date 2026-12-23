@@ -6,7 +6,8 @@
  * Credits are appreciated but not required.
  *
  * Bilddatei dekodieren: WebP (libwebp), PNG, JPG und GIF (WIC, Teil von
- * Windows) sowie JPEG 2000 (OpenJPEG). Das Format wird am Inhalt erkannt,
+ * Windows), JPEG 2000 (OpenJPEG) und GameCube-Banner (.bnr, eigener
+ * Dekoder). Das Format wird am Inhalt erkannt,
  * nicht an der Endung. Standbilder werden einmal dekodiert, Animationen
  * (WebP, GIF) Frame für Frame beim Abspielen. Pixel immer als BGRA mit
  * vormultipliziertem Alpha (passt direkt zu Direct2D).
@@ -21,15 +22,15 @@
 #include <string>
 #include <vector>
 
-enum class ImageKind { None, WebP, Png, Jpeg, Gif, Jp2 };
+enum class ImageKind { None, WebP, Png, Jpeg, Gif, Jp2, Bnr };
 
 class ImageFile {
 public:
     enum class Status { Ok, Unsupported, Error };
 
-    // Format am Dateianfang erkennen; None = keins der fünf Formate.
+    // Format am Dateianfang erkennen; None = keins der bekannten Formate.
     static ImageKind Sniff(const uint8_t* data, size_t size);
-    // "WebP", "PNG", "JPG", "GIF", "JPEG 2000"
+    // "WebP", "PNG", "JPG", "GIF", "JPEG 2000", "GameCube banner" (übersetzt)
     static const wchar_t* KindName(ImageKind k);
 
     // Status::Unsupported: kein bekanntes Bildformat (TC soll einen anderen

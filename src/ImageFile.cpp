@@ -7,6 +7,7 @@
  */
 #include "ImageFile.h"
 #include "Converter.h"
+#include "GcnBanner.h"
 #include "Jpeg2000.h"
 #include "Lang.h"
 #include "PixelOps.h"
@@ -615,6 +616,7 @@ ImageKind ImageFile::Sniff(const uint8_t* d, size_t n)
     if (n >= 6 && (memcmp(d, "GIF87a", 6) == 0 || memcmp(d, "GIF89a", 6) == 0)) return ImageKind::Gif;
     if (n >= 12 && memcmp(d, jp2, 12) == 0) return ImageKind::Jp2;
     if (n >= 4 && d[0] == 0xFF && d[1] == 0x4F && d[2] == 0xFF && d[3] == 0x51) return ImageKind::Jp2;   // Codestream
+    if (GcnBanner::IsBanner(d, n)) return ImageKind::Bnr;
     return ImageKind::None;
 }
 
@@ -626,6 +628,7 @@ const wchar_t* ImageFile::KindName(ImageKind k)
     case ImageKind::Jpeg: return L"JPG";
     case ImageKind::Gif:  return L"GIF";
     case ImageKind::Jp2:  return L"JPEG 2000";
+    case ImageKind::Bnr:  return Tr(L"GameCube banner", L"GameCube-Banner");
     default:              return L"";
     }
 }
@@ -720,9 +723,13 @@ bool ImageFile::LoadGif(std::wstring& error)
 
 bool ImageFile::LoadStill(std::wstring& error)
 {
-    const bool ok = m_kind == ImageKind::Jp2
-                        ? Jpeg2000::Decode(m_data.data(), m_data.size(), true, m_pixels, m_width, m_height, error)
-                        : DecodeWicStill(m_data, m_kind, true, m_pixels, m_width, m_height, error);
+    bool ok;
+    if (m_kind == ImageKind::Jp2)
+        ok = Jpeg2000::Decode(m_data.data(), m_data.size(), true, m_pixels, m_width, m_height, error);
+    else if (m_kind == ImageKind::Bnr)
+        ok = GcnBanner::Decode(m_data.data(), m_data.size(), true, m_pixels, m_width, m_height, error);
+    else
+        ok = DecodeWicStill(m_data, m_kind, true, m_pixels, m_width, m_height, error);
     if (!ok) return false;
     m_frame = m_pixels.data();
     m_hasAlpha = m_kind != ImageKind::Jpeg && !Converter::IsOpaque(m_frame, m_width, m_height, Stride());
@@ -820,6 +827,7 @@ bool ImageFile::DecodeStraight(const std::vector<uint8_t>& data, int frameIndex,
             return false;
         }
         if (kind == ImageKind::Jp2) return Jpeg2000::Decode(data.data(), data.size(), false, out, w, h, error);
+        if (kind == ImageKind::Bnr) return GcnBanner::Decode(data.data(), data.size(), false, out, w, h, error);
         return DecodeWicStill(data, kind, false, out, w, h, error);
     } catch (const std::bad_alloc&) {
         out.clear();
